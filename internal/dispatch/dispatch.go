@@ -42,29 +42,25 @@ type AuditPort interface {
 }
 
 type Service struct {
-	mu            sync.Mutex
-	groups        map[string][]string
-	cars          CarPort
-	calls         CallPort
-	quotas        QuotaPort
-	auditor       AuditPort
-	strategy      Strategy
-	order         *Order
-	positionCache map[string]int
-	loadCache     map[string]int
+	mu       sync.Mutex
+	groups   map[string][]string
+	cars     CarPort
+	calls    CallPort
+	quotas   QuotaPort
+	auditor  AuditPort
+	strategy Strategy
+	order    *Order
 }
 
 func NewService(cars CarPort, calls CallPort, quotas QuotaPort, auditor AuditPort) *Service {
 	return &Service{
-		groups:        map[string][]string{},
-		cars:          cars,
-		calls:         calls,
-		quotas:        quotas,
-		auditor:       auditor,
-		strategy:      DefaultStrategy(),
-		order:         NewOrder(),
-		positionCache: map[string]int{},
-		loadCache:     map[string]int{},
+		groups:   map[string][]string{},
+		cars:     cars,
+		calls:    calls,
+		quotas:   quotas,
+		auditor:  auditor,
+		strategy: DefaultStrategy(),
+		order:    NewOrder(),
 	}
 }
 
@@ -102,8 +98,6 @@ func (s *Service) Allocate(buildingID string, call hallcall.Call, positions map[
 	if s.quotas != nil && !s.quotas.TryConsume(bestID, buildingID, 1) {
 		return "", errors.New("quota exhausted")
 	}
-	s.positionCache[bestID] = positions[bestID]
-	s.loadCache[bestID] = s.cars.Count(bestID)
 	return bestID, nil
 }
 
@@ -113,10 +107,6 @@ func (s *Service) AnswerCall(carID, callID string) (car.AnswerResult, error) {
 		return car.AnswerResult{}, errors.New("call not found")
 	}
 	result := s.cars.Answer(carID, *call)
-	s.mu.Lock()
-	s.positionCache[carID] = s.cars.Position(carID)
-	s.loadCache[carID] = s.cars.Count(carID)
-	s.mu.Unlock()
 	return result, nil
 }
 
