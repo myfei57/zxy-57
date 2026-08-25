@@ -19,7 +19,9 @@ func (s *Service) Answer(carID string, call hallcall.Call) AnswerResult {
 		return AnswerResult{}
 	}
 	rank := order.Record(carID, call.ID)
-	accepted := rank >= order.Best(call.ID)
+	// Best() is the lowest rank, i.e. the first car to respond. Only that car
+	// — the first to arrive — should open its doors; later arrivals must yield.
+	accepted := rank <= order.Best(call.ID)
 	if accepted && s.doors != nil {
 		s.doors.Open(carID)
 	}
