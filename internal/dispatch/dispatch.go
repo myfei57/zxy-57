@@ -51,7 +51,6 @@ type Service struct {
 	strategy      Strategy
 	order         *Order
 	positionCache map[string]int
-	loadCache     map[string]int
 }
 
 func NewService(cars CarPort, calls CallPort, quotas QuotaPort, auditor AuditPort) *Service {
@@ -64,7 +63,6 @@ func NewService(cars CarPort, calls CallPort, quotas QuotaPort, auditor AuditPor
 		strategy:      DefaultStrategy(),
 		order:         NewOrder(),
 		positionCache: map[string]int{},
-		loadCache:     map[string]int{},
 	}
 }
 
@@ -103,7 +101,6 @@ func (s *Service) Allocate(buildingID string, call hallcall.Call, positions map[
 		return "", errors.New("quota exhausted")
 	}
 	s.positionCache[bestID] = positions[bestID]
-	s.loadCache[bestID] = s.cars.Count(bestID)
 	return bestID, nil
 }
 
@@ -115,7 +112,6 @@ func (s *Service) AnswerCall(carID, callID string) (car.AnswerResult, error) {
 	result := s.cars.Answer(carID, *call)
 	s.mu.Lock()
 	s.positionCache[carID] = s.cars.Position(carID)
-	s.loadCache[carID] = s.cars.Count(carID)
 	s.mu.Unlock()
 	return result, nil
 }
